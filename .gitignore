@@ -1,0 +1,10 @@
+data/
+models/
+reports/
+results/entity_eval_sample.csv
+outputs/
+__pycache__/
+.ipynb_checkpoints/
+*.safetensors
+*.bin
+.env

@@ -1,0 +1,17 @@
+# Exact versions all three notebooks were verified with (2026-12-12), Python 3.11.9
+# torch is the CUDA 12.4 build: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu124
+torch==2.5.1+cu124
+transformers==4.45.2
+tokenizers==0.20.3
+safetensors==0.4.4
+datasets==2.20.0
+accelerate==0.32.1
+scikit-learn==1.5.1
+scipy==1.14.1
+numpy==2.4.6
+pandas==2.2.3
+matplotlib==3.9.2
+rapidfuzz==3.10.0
+huggingface-hub==0.24.6
+ipykernel==6.29.5
+packaging==23.2
