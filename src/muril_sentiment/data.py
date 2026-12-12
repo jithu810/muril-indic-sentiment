@@ -45,9 +45,14 @@ def load_from_clone(folder: str | Path) -> DatasetDict:
     The repository stores one Parquet file per split under data/.
     """
     folder = Path(folder)
-    files = {split: str(next((folder / "data").glob(f"{split}-*.parquet")))
+    files = {split: next((folder / "data").glob(f"{split}-*.parquet"))
              for split in ("train", "validation", "test")}
-    return load_dataset("parquet", data_files=files)
+    pointers = [f.name for f in files.values() if f.stat().st_size < 1024]
+    if pointers:
+        raise RuntimeError(
+            f"{pointers} are Git LFS pointer files, not data: git-lfs was missing during the clone. "
+            f"Run `git lfs install` and `git -C {folder} lfs pull`, or load with load_dataset(DATASET_ID).")
+    return load_dataset("parquet", data_files={k: str(v) for k, v in files.items()})
 
 
 def to_frame(ds: DatasetDict) -> pd.DataFrame:
