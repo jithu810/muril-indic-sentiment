@@ -23,6 +23,8 @@ notebooks/
   01_data_exploration.ipynb      dataset, label balance, scripts, token lengths, leakage check
   02_training.ipynb              full training pipeline (DEMO_MODE runs a short version)
   03_inference_and_results.ipynb live predictions, test evaluation, entity-aware demo
+webapp/                          FastAPI demo site (app.py) + static UI (index.html, styles.css, app.js)
+run_webapp.bat                   one-click start of the demo site
 results/                         metrics (json/csv), cached predictions, figures/ for slides
 reports/                         abstract, base paper, presentations
 models/muril_sentiment/          trained weights (not committed: large)
@@ -42,6 +44,22 @@ data/entity/              bilingual multi-entity CSV (28,476 rows)
    (`sreejith8100/indian_output`); if `data/indic_sentiment/` is missing, notebook 01 downloads it.
 4. IndicNER (`ai4bharat/IndicNER`) is gated on the Hub: accept its terms and run
    `huggingface-cli login` once. Without it, the entity layer falls back to fuzzy name matching.
+
+## Web demo (FastAPI, runs on this laptop)
+Double-click `run_webapp.bat` (or run `python -m webapp` in the project folder). The model loads once
+(~10-60 s) and the browser opens http://127.0.0.1:8000 automatically.
+- **Analyse:** type or pick an example (Malayalam, Manglish, Hindi, Hinglish, Tamil, English, people);
+  shows sentiment, probability strip, script, MuRIL's WordPiece tokens, detected people and JSON output.
+  "Many sentences" analyses up to 50 lines at once.
+- **Model results:** test metrics, per-class table and all evaluation charts from `results/figures/`.
+- **Meaning space (3D, three.js):** 1,500 test sentences inside MuRIL, layer 0 to 12. Early layers group
+  sentences by language/script, the last layer by sentiment (separation 0.18 at layer 0 to 14.64 at layer 12).
+  Sentences you analyse fly into the space. Built once with `python scripts/build_embedding_space.py`
+  (about 2 minutes on the GPU; output `results/embedding_space.json`). `?tab=space&layer=12` opens it directly.
+- `http://127.0.0.1:8000/?q=<sentence>` opens with a sentence already analysed; `?tab=results` opens the results.
+- API: `POST /api/predict {"text": ...}`, `POST /api/batch {"texts": [...]}`, `GET /api/info`, docs at `/docs`.
+- Options: `MSC_PORT` (default 8000), `MSC_USE_NER=0` skips the IndicNER download attempt (faster offline start).
+The server listens on 127.0.0.1 only, so it is not reachable from other machines.
 
 ## Running on Google Colab (full dataset)
 `notebooks/colab_full_demo.ipynb` (badge above) clones this repository and the dataset

@@ -9,3 +9,5 @@ matplotlib>=3.7
 rapidfuzz>=3.0
 accelerate>=0.30
 ipykernel
+fastapi>=0.110
+uvicorn>=0.29

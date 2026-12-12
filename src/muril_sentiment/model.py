@@ -57,6 +57,26 @@ class SentimentModel:
             for t, p in zip(texts, probs)
         ]
 
+    @torch.no_grad()
+    def layer_vectors(self, texts: list[str], layers: list[int], batch_size: int = 64) -> dict[int, np.ndarray]:
+        """Sentence vector after each given layer (0 = embeddings, 12 = last), each (n, 768).
+
+        The vector is the mean of the token vectors (padding excluded). The [CLS] vector alone
+        is not used because before layer 1 it is identical for every sentence.
+        """
+        encoder = getattr(self.model, self.model.base_model_prefix)  # the BERT encoder inside the classifier
+        out: dict[int, list[np.ndarray]] = {l: [] for l in layers}
+        for i in range(0, len(texts), batch_size):
+            batch = [normalize_text(t) for t in texts[i : i + batch_size]]
+            enc = self.tokenizer(batch, truncation=True, max_length=self.max_length,
+                                 padding=True, return_tensors="pt").to(self.device)
+            hidden = encoder(**enc, output_hidden_states=True).hidden_states
+            mask = enc["attention_mask"].unsqueeze(-1).float()
+            for l in layers:
+                pooled = (hidden[l].float() * mask).sum(1) / mask.sum(1)
+                out[l].append(pooled.cpu().numpy())
+        return {l: np.concatenate(v) for l, v in out.items()}
+
     def tokens(self, text: str) -> list[str]:
         """WordPiece tokens MuRIL sees for a text (useful to explain tokenization)."""
         return self.tokenizer.tokenize(text)

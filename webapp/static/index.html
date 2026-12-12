@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuRIL Sentiment</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231F2A5C'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Nirmala UI,sans-serif'>മ</text></svg>">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">
+      <span class="glyphs" aria-hidden="true">അ अ அ</span>
+      <div>
+        <h1>MuRIL Sentiment</h1>
+        <p class="sub">Multilingual, entity-aware sentiment for Indian languages</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" class="tab" aria-selected="true" data-tab="analyse">Analyse</button>
+      <button role="tab" class="tab" aria-selected="false" data-tab="space">Meaning space</button>
+      <button role="tab" class="tab" aria-selected="false" data-tab="results">Model results</button>
+    </nav>
+    <div class="bar-right">
+      <span id="status" class="status loading">Connecting to model…</span>
+      <button id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Light / dark">◐</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ANALYSE -->
+    <section id="tab-analyse" class="panel" role="tabpanel">
+      <div class="workbench">
+        <div class="input-side">
+          <div class="mode-switch" role="radiogroup" aria-label="Input mode">
+            <button class="mode" aria-pressed="true" data-mode="single">One sentence</button>
+            <button class="mode" aria-pressed="false" data-mode="batch">Many sentences</button>
+          </div>
+
+          <label for="text" class="field-label" id="text-label">Type or paste a sentence in any Indian language</label>
+          <textarea id="text" rows="3" spellcheck="false"
+            placeholder="ഈ സിനിമ വളരെ നല്ലതാണ്  ·  Ee cinema adipoli aanu  ·  यह फिल्म बहुत अच्छी है"></textarea>
+          <div class="actions">
+            <button id="analyse" class="primary">Analyse sentiment</button>
+            <span class="hint">Ctrl + Enter</span>
+            <button id="clear" class="ghost">Clear</button>
+          </div>
+
+          <div class="examples">
+            <p class="examples-title">Try an example</p>
+            <div id="chips" class="chips"></div>
+          </div>
+        </div>
+
+        <div class="verdict-side">
+          <div id="empty" class="empty">
+            <p class="empty-big">ഭാഷ · भाषा · மொழி</p>
+            <p>The model reads native script, Romanized text such as Manglish, and code-mixed sentences.
+              Pick an example or type your own sentence to see its sentiment.</p>
+          </div>
+
+          <article id="verdict" class="verdict" hidden>
+            <p id="v-text" class="v-text"></p>
+            <div class="v-head">
+              <p id="v-label" class="v-label"></p>
+              <p class="v-conf"><span id="v-conf"></span> confident</p>
+            </div>
+            <div class="strip" id="v-strip" role="img" aria-label="Probability of each sentiment"></div>
+            <ul class="strip-legend" id="v-legend"></ul>
+            <dl class="v-meta">
+              <div><dt>Script</dt><dd id="v-script"></dd></div>
+              <div><dt>Tokens</dt><dd id="v-tokens"></dd></div>
+              <div><dt>Response</dt><dd id="v-latency"></dd></div>
+            </dl>
+          </article>
+
+          <div id="batch-out" class="batch-out" hidden>
+            <table>
+              <thead><tr><th>Sentence</th><th>Sentiment</th><th>Confidence</th><th>People</th></tr></thead>
+              <tbody id="batch-rows"></tbody>
+            </table>
+            <p id="batch-summary" class="batch-summary"></p>
+          </div>
+
+          <p id="error" class="error" role="alert" hidden></p>
+
+          <div id="details" class="details" hidden>
+            <section class="detail">
+              <h2>How MuRIL reads it</h2>
+              <p class="detail-note">WordPiece tokens from MuRIL's 197,285-token Indian-language vocabulary.
+                Pieces starting with ## continue the previous word.</p>
+              <div id="tokens" class="tokens"></div>
+            </section>
+            <section class="detail">
+              <h2>People mentioned</h2>
+              <p class="detail-note" id="entity-mode"></p>
+              <div id="entities" class="entities"></div>
+            </section>
+            <details class="detail json">
+              <summary>Structured output (JSON)</summary>
+              <pre id="json"></pre>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <section class="history" id="history-wrap" hidden>
+        <div class="history-head">
+          <h2>This session</h2>
+          <button id="history-clear" class="ghost small">Clear history</button>
+        </div>
+        <ol id="history" class="history-list"></ol>
+      </section>
+    </section>
+
+    <!-- MEANING SPACE -->
+    <section id="tab-space" class="panel space-panel" role="tabpanel" hidden>
+      <div class="space-stage" id="space-stage">
+        <canvas id="space-canvas" aria-label="3D view of 1,500 test sentences inside MuRIL"></canvas>
+        <div id="space-labels" class="space-labels" aria-hidden="true"></div>
+
+        <aside class="space-card">
+          <h2>Inside MuRIL, layer by layer</h2>
+          <p class="space-note">Each dot is one of 1,500 test sentences, placed by the model's internal
+            representation (768 numbers reduced to 3D). Move through the layers and watch what it groups by.</p>
+
+          <div class="layer-ctl">
+            <div class="layer-head">
+              <span>Layer <b id="layer-num">0</b> of 12</span>
+              <button id="layer-play" class="primary small">Play layers</button>
+            </div>
+            <input id="layer-slider" type="range" min="0" max="6" step="1" value="0"
+                   aria-label="Transformer layer" list="layer-ticks">
+            <div class="ticks"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span></div>
+          </div>
+
+          <div class="colour-by" role="radiogroup" aria-label="Colour dots by">
+            <button class="mode" aria-pressed="true" data-colour="label">Colour by sentiment</button>
+            <button class="mode" aria-pressed="false" data-colour="script">Colour by script</button>
+          </div>
+
+          <dl class="sep">
+            <div><dt>Grouped by language</dt><dd><span id="sep-script">–</span><i id="bar-script"></i></dd></div>
+            <div><dt>Grouped by sentiment</dt><dd><span id="sep-label">–</span><i id="bar-label"></i></dd></div>
+          </dl>
+          <ul id="space-legend" class="space-legend"></ul>
+          <p class="space-note small">Drag to rotate, scroll to zoom. Sentences you analyse fly in as large dots.</p>
+        </aside>
+
+        <form id="space-form" class="space-add">
+          <input id="space-input" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="Add a sentence and watch where it lands" aria-label="Sentence to place in the space">
+          <button class="primary" type="submit">Place sentence</button>
+        </form>
+        <p id="space-fallback" class="space-fallback" hidden></p>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="tab-results" class="panel" role="tabpanel" hidden>
+      <div class="results-hero">
+        <div class="headline-metric">
+          <p class="metric-big" id="r-acc">–</p>
+          <p class="metric-cap">accuracy on <span id="r-n">13,102</span> unseen test sentences</p>
+        </div>
+        <dl class="metric-row">
+          <div><dt>Weighted F1</dt><dd id="r-f1w">–</dd></div>
+          <div><dt>Macro F1</dt><dd id="r-f1m">–</dd></div>
+          <div><dt>Validation accuracy</dt><dd>98.64%</dd></div>
+          <div><dt>Trained on</dt><dd>104,814 texts</dd></div>
+        </dl>
+      </div>
+
+      <div class="results-grid">
+        <section class="rcard">
+          <h2>Per sentiment</h2>
+          <table class="pc">
+            <thead><tr><th></th><th>Precision</th><th>Recall</th><th>F1</th><th>Test texts</th></tr></thead>
+            <tbody id="r-perclass"></tbody>
+          </table>
+        </section>
+        <section class="rcard">
+          <h2>Model</h2>
+          <dl class="model-facts" id="r-model"></dl>
+        </section>
+      </div>
+
+      <div class="figures" id="figures"></div>
+    </section>
+  </main>
+
+  <dialog id="zoom" class="zoom">
+    <img id="zoom-img" alt="">
+    <form method="dialog"><button class="ghost">Close</button></form>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+  <script type="module" src="/static/space.js"></script>
+</body>
+</html>
